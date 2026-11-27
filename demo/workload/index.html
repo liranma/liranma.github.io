@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>CSE Faculty Workload Data</title>
+<style>
+  :root {
+    --ink: #1e2a4a;          /* headings, header band */
+    --accent: #2b62c9;       /* links, focus, current step */
+    --page: #f2f4f8;         /* page background */
+    --surface: #ffffff;
+    --line: #dde2ea;
+    --text: #222a38;
+    --muted: #5d6677;
+    --head: #eaeef6;         /* table headers */
+    --input: #fff7d6;        /* yellow: you enter */
+    --calc: #eceff4;         /* gray: calculated */
+    --missing: #fbdedd;      /* red: missing or invalid */
+    --na: #e1e4ea;           /* not applicable */
+    --good: #1f7a4d;
+    --c1: #2b62c9; --c1-tint: #e7eefc;   /* 1 Publications */
+    --c2: #12806b; --c2-tint: #e1f3ee;   /* 2 Grants */
+    --c3: #6a4cc2; --c3-tint: #eeeafb;   /* 3 Proposals */
+    --c4: #b25a10; --c4-tint: #fcefe2;   /* 4 Students */
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--page); color: var(--text);
+         font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+         -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  /* Header band */
+  header.top { background: var(--ink); color: #fff; }
+  header.top .wrap { padding-top: 32px; padding-bottom: 28px; display: flex; flex-wrap: wrap;
+                     align-items: flex-end; justify-content: space-between; gap: 18px 32px; }
+  header.top h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+  header.top p { margin: 8px 0 0; font-size: 17px; color: #d5dcec; max-width: 62ch; }
+
+  /* Sticky step bar */
+  .bar { position: sticky; top: 0; z-index: 10; background: #fff;
+         border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 rgba(30,42,74,.04); }
+  .bar .wrap { display: flex; align-items: center; padding-top: 10px; padding-bottom: 10px; }
+  nav.steps { display: flex; gap: 6px; overflow-x: auto; flex: 1 1 auto; scrollbar-width: none; justify-content: space-between; }
+  nav.steps::-webkit-scrollbar { display: none; }
+  nav.steps a { display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 8px; border-radius: 10px;
+                text-decoration: none; color: var(--text); white-space: nowrap; }
+  nav.steps a:hover { background: var(--page); }
+  nav.steps a.current { background: #e8effc; }
+  nav.steps .dot { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+                   font-size: 13px; font-weight: 700; background: var(--head); color: var(--ink); }
+  nav.steps a.current .dot { background: var(--accent); color: #fff; }
+  nav.steps a.done .dot { background: var(--good); color: #fff; }
+  nav.steps .lbl { display: flex; flex-direction: column; line-height: 1.2; }
+  nav.steps .lbl b { font-size: 14px; font-weight: 600; }
+  nav.steps .lbl small { font-size: 12px; color: var(--muted); }
+  nav.steps .lbl small.fix { color: #b42318; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .saved { flex-basis: 100%; font-size: 13px; color: #b9c3da; min-height: 1em; }
+  header.top button { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
+  header.top button:hover { border-color: #fff; background: rgba(255,255,255,.08); }
+  header.top button.primary { background: #fff; color: var(--ink); border-color: #fff; }
+  header.top button.primary:hover { background: #e8eefb; }
+  header.top button.armed { background: #b42318; border-color: #b42318; color: #fff; }
+  .finish { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 22px; color: var(--muted); }
+  .finish button { padding: 10px 18px; font-size: 16px; }
+
+  /* Buttons */
+  button { font: inherit; font-size: 15px; cursor: pointer; border-radius: 9px; border: 1px solid var(--line);
+           background: #fff; color: var(--text); padding: 8px 14px; line-height: 1.2; }
+  button:hover { border-color: #b9c2d3; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { background: #2354b0; }
+  button.armed { background: #b42318; color: #fff; border-color: #b42318; }
+  button.add { margin-top: 12px; border: 1.5px dashed #b8c4da; color: var(--accent); background: transparent; font-weight: 600; }
+  button.add:hover { background: #f3f7ff; border-color: var(--accent); }
+  button.del { border: none; background: transparent; color: #a3abba; font-size: 20px; padding: 2px 8px; line-height: 1; }
+  button.del:hover { color: #b42318; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Sections */
+  main.wrap { padding-top: 8px; padding-bottom: 80px; }
+  section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+                 padding: 28px 32px 30px; margin-top: 24px; }
+  h2 { margin: 0 0 12px; font-size: 23px; line-height: 1.25; color: var(--ink); display: flex; align-items: center; gap: 12px; }
+  h2 .num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff;
+            display: grid; place-items: center; font-size: 17px; }
+  h3 { margin: 28px 0 8px; font-size: 18px; color: var(--ink); }
+  p, ul, ol { margin: 8px 0; }
+  ul, ol { padding-left: 22px; }
+  li { margin: 4px 0; }
+  .rules { color: var(--text); max-width: 82ch; }
+  .note { color: var(--muted); font-size: 14.5px; }
+  .yearline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 6px; }
+  .yearline select.yr { font-size: 22px; font-weight: 700; color: var(--ink); padding: 6px 10px; border-radius: 9px;
+                        border: 1px solid #b9c2d3; background: #fff; cursor: pointer; }
+  .msg-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  #windowNote { margin-top: 0; max-width: 75ch; }
+  ol.steps-list { padding-left: 0; list-style: none; counter-reset: s; max-width: 80ch; }
+  ol.steps-list > li { counter-increment: s; position: relative; padding-left: 40px; margin: 14px 0; }
+  ol.steps-list > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 26px; height: 26px;
+                               border-radius: 50%; background: var(--head); color: var(--ink); font-weight: 700;
+                               font-size: 13px; display: grid; place-items: center; }
+  .namebox { margin-top: 8px; }
+  .namebox input { width: 360px; max-width: 100%; font-size: 18px; font-weight: 600; padding: 10px 12px;
+                   background: var(--input); border: 1px solid #ead9a2; border-radius: 9px; }
+  .filename { font-weight: 600; overflow-wrap: anywhere; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+  .legend span { padding: 3px 10px; border-radius: 6px; color: var(--text); }
+  .aside { margin-top: 18px; padding: 12px 16px; border-radius: 10px; background: var(--page); font-size: 15px; color: var(--muted); }
+
+  /* Tables */
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; background: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  .tablewrap > table { border-style: hidden; }
+  th, td { border: 1px solid var(--line); padding: 0; vertical-align: top; }
+  td.calc, td.rowx { vertical-align: middle; }
+  th { background: var(--head); color: var(--ink); font-weight: 600; font-size: 13.5px; line-height: 1.3;
+       padding: 9px 8px; text-align: center; vertical-align: middle; }
+  td.calc { background: var(--calc); text-align: center; padding: 6px 8px; white-space: nowrap; color: var(--ink); }
+  td.rowx { border-top-color: transparent; border-bottom-color: transparent; border-right: none; width: 34px;
+            text-align: center; background: #fff; }
+  th.rowx-h { background: #fff; border-right: none; }
+  td.in { background: var(--input); }
+  td.in.missing { background: var(--missing); }
+  td.in.na { background: var(--na); }
+  td textarea.wrap { display: block; width: 100%; border: none; background: transparent; padding: 8px 10px;
+                     font: inherit; line-height: 1.4; resize: none; overflow: hidden; min-height: 38px;
+                     overflow-wrap: anywhere; word-break: break-word; border-radius: 0; color: var(--text); }
+  td select { padding-left: 6px !important; padding-right: 2px !important; }
+  td input, td select { width: 100%; border: none; background: transparent; padding: 8px 10px;
+                        font: inherit; min-width: 0; min-height: 38px; color: var(--text); border-radius: 0; }
+  td input:disabled { color: #9aa1ae; }
+  td input:focus, td select:focus, td textarea:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); background: #fff; }
+  input, select { font: inherit; }
+  .num { text-align: right; }
+  .center { text-align: center; }
+
+  /* Small label/value tables */
+  .pairs { border-collapse: separate; border-spacing: 0; width: auto; margin-top: 12px; font-size: 15px;
+           border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .pairs th, .pairs td { border: none; border-bottom: 1px solid var(--line); }
+  .pairs tr:last-child td { border-bottom: none; }
+  .pairs th + th, .pairs td + td { border-left: 1px solid var(--line); }
+  .pairs td.lbl { padding: 9px 14px; min-width: 280px; vertical-align: middle; background: #fff; }
+  .pairs td.blank { background: #fff; }
+  .pairs td.val { width: 130px; background: var(--input); }
+  .pairs td.val input { text-align: center; border: none; background: transparent; width: 100%; padding: 9px; min-height: 40px; }
+  .pairs td.val input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); background: #fff; }
+  .pairs td.val:has(input.missing) { background: var(--missing); }
+  .pairs td.calc { min-width: 110px; }
+
+  /* Summary */
+  .summary { width: 100%; max-width: 720px; }
+  .summary td.lbl { padding: 10px 16px; }
+  .summary td.calc { min-width: 160px; font-weight: 700; font-size: 16px; text-align: right; padding-right: 18px; white-space: normal; overflow-wrap: anywhere; }
+  .summary tr.head td { background: var(--head); color: var(--ink); font-weight: 700; padding: 10px 16px; }
+  .example { font-size: 14.5px; }
+  .example td { padding: 7px 10px; text-align: center; }
+  .example td.calc { font-weight: 500; }
+
+  /* Summary groups */
+  .summary-groups { max-width: 760px; }
+  .sum-name { margin-bottom: 18px; }
+  .sumgroup { margin-top: 18px; border-radius: 12px; border: 1px solid var(--line); overflow: hidden;
+              border-left: 6px solid var(--gc); }
+  .sumhead { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--gt);
+             color: var(--gc); font-weight: 700; font-size: 16.5px; }
+  .sumhead .num { width: 26px; height: 26px; border-radius: 50%; background: var(--gc); color: #fff;
+                  display: grid; place-items: center; font-size: 13.5px; flex: none; }
+  .sumgroup .pairs { margin: 0; border: none; border-radius: 0; width: 100%; }
+  .sumgroup .pairs tr:first-child td { border-top: 1px solid var(--line); }
+  .sumgroup .summary td.calc { background: #fff; color: var(--ink); }
+  .summary-groups .pairs { width: 100%; max-width: none; table-layout: fixed; }
+  .summary-groups td.calc { width: 170px; min-width: 0; }
+  .summary-groups .sum-name { border-radius: 12px; }
+  .g1 { --gc: var(--c1); --gt: var(--c1-tint); }
+  .g2 { --gc: var(--c2); --gt: var(--c2-tint); }
+  .g3 { --gc: var(--c3); --gt: var(--c3-tint); }
+  .g4 { --gc: var(--c4); --gt: var(--c4-tint); }
+  #secPubs h2 .num { background: var(--c1); }
+  #secGrants h2 .num { background: var(--c2); }
+  #secProps h2 .num { background: var(--c3); }
+  #secStudents h2 .num { background: var(--c4); }
+
+  /* Messages */
+  .importmsg { margin-top: 24px; padding: 12px 16px; border-radius: 10px; border: 1px solid #b9dcc6;
+               background: #eaf6ef; color: #18452e; }
+  .importmsg.warn { border-color: #ecd28f; background: #fdf5e1; color: #5c4300; }
+  .importmsg.err { border-color: #eab0ac; background: #fcecea; color: #7a1d14; }
+
+  @media (max-width: 760px) {
+    header.top h1 { font-size: 24px; }
+    header.top p { font-size: 16px; }
+    .saved { text-align: left; }
+    nav.steps { justify-content: flex-start; }
+    .pairs { width: 100%; }
+    .pairs td.lbl { min-width: 0; }
+    .pairs td.val { width: 84px; }
+    .summary td.calc { min-width: 0; padding-right: 12px; }
+    section.card { padding: 20px 16px 22px; border-radius: 12px; }
+    h2 { font-size: 20px; }
+    nav.steps .lbl small { display: none; }
+  }
+
+  @media print {
+    @page { size: letter landscape; margin: 0.5in; }
+    html { scroll-behavior: auto; }
+    body { background: #fff; font-size: 11px; }
+    .no-print, button, td.rowx, th.rowx-h, .bar { display: none !important; }
+    header.top { background: none; color: #000; border-bottom: 2px solid #000; }
+    header.top .wrap { padding: 0 0 6px; }
+    header.top p { display: none; }
+    header.top h1 { font-size: 20px; }
+    .wrap { max-width: none; padding: 0; }
+    section.card { border: none; padding: 0; margin-top: 14px; break-inside: auto; }
+    h2 { color: #000; font-size: 16px; }
+    h2 .num, .sumhead .num { background: #000 !important; }
+    .sumgroup { border-left-width: 1px; }
+    .sumhead { background: #eee !important; color: #000; }
+    tr { break-inside: avoid; }
+    tr.empty { display: none; }
+    .tablewrap { border-color: #999; overflow: visible; }
+    th { background: #e8e8e8 !important; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    td.in, .pairs td.val { background: #fff !important; }
+    td.in.missing { background: var(--missing) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    td input, td select, td textarea.wrap { background: #fff !important; appearance: none; -webkit-appearance: none; }
+    td.calc { background: #f2f2f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .namebox input { border: none; padding: 0; background: none; }
+    .yearline select.yr { appearance: none; -webkit-appearance: none; border: none; padding: 0; font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="intro">
+      <h1 id="docTitle">CSE Faculty Workload Data</h1>
+      <p>Your entries save automatically as you type, so you can finish in more than one sitting.</p>
+    </div>
+    <div class="actions no-print">
+      <button class="primary" id="btnExcel" type="button">Export to Excel</button>
+      <button id="btnImport" type="button">Import from Excel</button>
+      <input id="importFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <button class="danger" id="btnClear" type="button">Clear all</button>
+      <span class="saved" id="saveStatus" aria-live="polite"></span>
+    </div>
+  </div>
+</header>
+
+<div class="bar no-print">
+  <div class="wrap">
+    <nav class="steps" aria-label="Sections">
+      <a href="#instructions" data-step="instructions"><span class="dot">&#9679;</span><span class="lbl"><b>Start</b><small id="stInstructions"></small></span></a>
+      <a href="#secPubs" data-step="secPubs"><span class="dot">1</span><span class="lbl"><b>Publications</b><small id="stPubs"></small></span></a>
+      <a href="#secGrants" data-step="secGrants"><span class="dot">2</span><span class="lbl"><b>Grants</b><small id="stGrants"></small></span></a>
+      <a href="#secProps" data-step="secProps"><span class="dot">3</span><span class="lbl"><b>Proposals</b><small id="stProps"></small></span></a>
+      <a href="#secStudents" data-step="secStudents"><span class="dot">4</span><span class="lbl"><b>Students</b><small id="stStudents"></small></span></a>
+      <a href="#secSummary" data-step="secSummary"><span class="dot">&#10003;</span><span class="lbl"><b>Summary</b><small id="stSummary"></small></span></a>
+    </nav>
+  </div>
+</div>
+
+<main class="wrap">
+  <div id="importMsg" class="importmsg no-print" role="status" aria-live="polite" hidden></div>
+
+  <section class="card" id="instructions">
+    <h2>Before you start</h2>
+    <div class="yearline"><label for="yearSelect">Workload reporting year</label><select id="yearSelect" class="yr"></select></div>
+    <p id="windowNote"></p>
+
+    <ol class="steps-list">
+      <li>Enter your name (First Last):
+        <div class="namebox"><input id="name" type="text" placeholder="First Last" autocomplete="name"></div>
+      </li>
+      <li>Fill in sections 1 to 4: Publications, Grants, Proposals, and Students. Add one row per item, and use the <b>+ Add</b> buttons for more rows.
+        Fill in the yellow cells; the gray cells calculate automatically. A red cell is missing required information or has a value outside the allowed range (for example, a negative amount), and its row is not counted until you fix it.</li>
+      <li>Check your results in the Summary at the end.</li>
+      <li>Click <b>Export to Excel</b> and send the Excel file to the department chair. Suggested file name: <span class="filename" id="fileName"></span></li>
+    </ol>
+    <p class="legend"><span style="background:var(--input)">You enter</span><span style="background:var(--calc)">Calculated</span><span style="background:var(--missing)">Missing or invalid</span></p>
+    <p class="aside">Choose the report year above; the look-back window, labels, and calculations follow it. Each year's entries are saved separately in this browser on this computer, so earlier reports stay as they were. When you start a new year, you can copy publications and grants that still fall within the new window. To review a file later, click <b>Import from Excel</b> and choose an Excel file exported from this form; the form switches to that file's year and recalculates all totals.</p>
+  </section>
+
+  <section class="card" id="secPubs">
+    <h2><span class="num">1</span><span id="hPubs"></span></h2>
+    <ul class="rules" id="pubRules"></ul>
+    <div class="tablewrap"><table id="tPubs"></table></div>
+    <button class="add no-print" type="button" data-add="pubs">+ Add publication</button>
+  </section>
+
+  <section class="card" id="secGrants">
+    <h2><span class="num">2</span><span id="hGrants"></span></h2>
+    <ul class="rules" id="grantRules"></ul>
+    <div class="tablewrap"><table id="tGrants"></table></div>
+    <button class="add no-print" type="button" data-add="grants">+ Add grant</button>
+
+    <h3>Funding example</h3>
+    <div class="tablewrap"><table class="example" id="tExample"></table></div>
+  </section>
+
+  <section class="card" id="secProps">
+    <h2><span class="num">3</span><span id="hProps"></span></h2>
+    <p class="rules" id="propRules"></p>
+    <div class="tablewrap"><table id="tProps"></table></div>
+    <button class="add no-print" type="button" data-add="props">+ Add proposal</button>
+  </section>
+
+  <section class="card" id="secStudents">
+    <h2><span class="num">4</span><span id="hStudents"></span></h2>
+    <p class="note">Enter 0 if none.</p>
+
+    <h3>Capstone projects supervised</h3>
+    <table class="pairs" id="tCap"></table>
+
+    <h3>Undergraduate research mentoring</h3>
+    <p class="rules" id="ugRules"></p>
+    <ul class="rules">
+      <li>Team size: fill in only when you choose Team. It is grayed out for an individual student.</li>
+      <li>Meeting frequency: how often you meet, e.g., weekly, twice a week, or biweekly.</li>
+    </ul>
+    <div class="tablewrap"><table id="tUg"></table></div>
+    <button class="add no-print" type="button" data-add="ug">+ Add student or team</button>
+    <table class="pairs" id="tUgTotals"></table>
+
+    <h3>Master's and PhD students advised</h3>
+    <p class="rules" id="gradRules"></p>
+    <table class="pairs" id="tGrad"></table>
+  </section>
+
+  <section class="card" id="secSummary">
+    <h2 id="hSummary"></h2>
+    <div class="summary-groups" id="tSummary"></div>
+    <div class="finish no-print">
+      <button class="primary" id="btnExcelEnd" type="button">Export to Excel</button>
+      <span>Then send the Excel file to the department chair.</span>
+    </div>
+  </section>
+</main>
+
+<script>
+/*
+  CSE Faculty Workload Data form: one self-contained file, no internet needed.
+
+  Notes for whoever maintains this file:
+  - No yearly edits are needed. The year list runs from FIRST_YEAR through next calendar year
+    (plus any year saved or imported), and every window, label, and calculation follows the chosen year.
+  - Entries are kept in the browser's localStorage, one key per report year ("cse-workload-2026", ...),
+    plus "cse-workload-lastyear" for the year shown when the form opens. Keep KEY_PREFIX unchanged so
+    a newer copy of this file still finds entries saved by an older copy (in browsers that share
+    storage between local files).
+  - Column headers in COLS are also the Excel column headers, and Import matches columns by that text.
+    Renaming a header means older exported files will not import that column.
+*/
+/* ================= Settings ================= */
+const FIRST_YEAR = 2026;      // earliest report year in the year list
+const LOOKBACK_YEARS = 3;     // publications and funding are averaged over this many years
+/* ============================================ */
+const KEY_PREFIX = "cse-workload-";
+// These follow the report year chosen in the form (see setYearVars).
+let REPORTING_YEAR, START, END, WINDOW, WINDOW_YEARS, STORE_KEY;
+const ROLES = ["PI", "Co-PI", "Senior Personnel"];
+const COUNT_FIELDS = ["capSpring", "capFall", "ms", "phd"];   // whole-number counts, 0 to 999
+const FIELDS = ["name", ...COUNT_FIELDS];                      // single-value fields outside the tables
+
+const COLS = {
+  pubs: [
+    {k: "year", h: "Year", type: "select", opts: [], req: true, w: 88},
+    {k: "type", h: "Type", type: "select", opts: ["Journal", "Conference"], req: true, w: 120},
+    {k: "authors", h: "Authors", req: true, w: 190},
+    {k: "title", h: "Title", req: true, w: 260},
+    {k: "venue", h: "Published in (journal or conference name)", req: true, w: 200},
+    {k: "doi", h: "DOI or link", w: 150},
+  ],
+  grants: [
+    {k: "agency", h: "Agency", req: true, w: 100},
+    {k: "title", h: "Project title", req: true, w: 220},
+    {k: "role", h: "Your role", type: "select", opts: ROLES, req: true, w: 140},
+    {k: "share", h: "Your share (US$, per Cayuse)", type: "number", min: 0, step: "any", req: true, w: 120, cls: "num"},
+    {k: "year", h: "Year funded", type: "number", min: 1990, max: 2100, step: 1, req: true, w: 80, cls: "center"},
+    {k: "dur", h: "Duration (years)", type: "number", min: 1, max: 10, step: 1, req: true, w: 80, cls: "center"},
+  ],
+  props: [
+    {k: "agency", h: "Agency", req: true, w: 120},
+    {k: "title", h: "Proposal title", req: true, w: 360},
+    {k: "role", h: "Your role", type: "select", opts: ROLES, req: true, w: 150},
+    {k: "amount", h: "Total requested (US$)", type: "number", min: 0, step: "any", req: true, w: 150, cls: "num"},
+  ],
+  ug: [
+    {k: "term", h: "Term", type: "select", opts: ["Spring", "Fall"], req: true, w: 90},
+    {k: "kind", h: "Individual / team", type: "select", opts: ["Individual", "Team"], req: true, w: 130},
+    {k: "size", h: "Team size (teams only)", type: "number", min: 2, max: 30, step: 1, w: 100, cls: "center"},
+    {k: "freq", h: "Meeting frequency", w: 160},
+    {k: "hours", h: "Average hours / week", type: "number", min: 0, max: 40, step: "any", req: true, w: 110, cls: "center"},
+  ],
+};
+const INITIAL_ROWS = {pubs: 5, grants: 4, props: 4, ug: 4};
+
+function blankRow(kind) { const r = {}; COLS[kind].forEach(c => r[c.k] = ""); return r; }
+function blankState() {
+  const s = {};
+  FIELDS.forEach(k => s[k] = "");
+  for (const k in INITIAL_ROWS) s[k] = Array.from({length: INITIAL_ROWS[k]}, () => blankRow(k));
+  return s;
+}
+function setYearVars(y) {
+  REPORTING_YEAR = y;
+  START = y - LOOKBACK_YEARS + 1;
+  END = y;
+  WINDOW = START + "–" + END;
+  WINDOW_YEARS = Array.from({length: LOOKBACK_YEARS}, (_, i) => START + i);
+  STORE_KEY = KEY_PREFIX + y;
+  COLS.pubs.find(c => c.k === "year").opts = WINDOW_YEARS.map(String);
+}
+// When the browser will not save (privacy settings, storage full), entries are kept in memory
+// so switching years still works until the tab is closed.
+const memStore = {};
+function storageGet(k) {
+  if (k in memStore) return memStore[k];
+  try { return localStorage.getItem(k); } catch (e) { return null; }
+}
+function storageSet(k, v) {
+  try { localStorage.setItem(k, v); delete memStore[k]; return true; } catch (e) { memStore[k] = v; return false; }
+}
+// Report years that have entries saved in this browser.
+function savedYears() {
+  const keys = Object.keys(memStore);
+  try { for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i) || ""); } catch (e) {}
+  const ys = new Set();
+  keys.forEach(k => { const m = /^cse-workload-(\d{4})$/.exec(k); if (m) ys.add(Number(m[1])); });
+  return Array.from(ys);
+}
+function normalizeState(saved) {
+  const st = Object.assign(blankState(), saved);
+  for (const k in INITIAL_ROWS) {
+    if (!Array.isArray(st[k]) || !st[k].length) st[k] = blankState()[k];
+    st[k] = st[k].map(row => Object.assign(blankRow(k), row || {}));   // every row has every field
+  }
+  FIELDS.forEach(k => { st[k] = st[k] == null ? "" : String(st[k]); });
+  return st;
+}
+function loadState(y) {
+  try {
+    const saved = JSON.parse(storageGet(KEY_PREFIX + y) || "null");
+    if (saved && typeof saved === "object") return normalizeState(saved);
+  } catch (e) {}
+  return blankState();
+}
+function defaultYear() {
+  const last = Number(storageGet(KEY_PREFIX + "lastyear"));
+  if (Number.isInteger(last) && last >= 1990 && last <= 2100) return last;   // the year used last time
+  return Math.max(FIRST_YEAR, new Date().getFullYear());
+}
+setYearVars(defaultYear());
+let state = loadState(REPORTING_YEAR);
+
+let saveTimer = null;
+function writeNow() {
+  clearTimeout(saveTimer);
+  const ok = storageSet(STORE_KEY, JSON.stringify(state)) && storageSet(KEY_PREFIX + "lastyear", String(REPORTING_YEAR));
+  setText("saveStatus", ok ? "Saved " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})
+                           : "Could not save in this browser. Export to Excel before closing to keep your entries.");
+}
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(writeNow, 300); }
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+function setText(id, t) { const el = $(id); if (el) el.textContent = t; }
+const filled = v => v !== "" && v !== null && v !== undefined && String(v).trim() !== "";
+// A plain decimal number ("12", "1.5", "-3", "2e3"); text such as "Infinity" or "0x10" is not a number here.
+const NUM_RE = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
+const num = v => { const t = String(v ?? "").trim(); if (!NUM_RE.test(t)) return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
+// How many years of a grant funded in year y for d years fall within start..end (the year funded is Year 1).
+const yearsInWindow = (y, d, start = START, end = END) => Math.max(0, Math.min(y + d - 1, end) - Math.max(y, start) + 1);
+const money = v => "$" + Math.round(v).toLocaleString("en-US");
+const rowStarted = r => Object.values(r).some(filled);
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+
+/* ---------------- validation (same limits as the Google Sheet) ---------------- */
+const colOf = (kind, k) => COLS[kind].find(c => c.k === k);
+function validNum(c, v) {
+  const n = num(v);
+  if (n === null) return false;
+  if (c.min !== undefined && n < c.min) return false;
+  if (c.max !== undefined && n > c.max) return false;
+  if (c.step === 1 && !Number.isInteger(n)) return false;
+  return true;
+}
+// A value is usable when it is filled in and, for a number, within its limits.
+function ok(kind, r, k) {
+  const c = colOf(kind, k);
+  if (!filled(r[k])) return false;
+  if (c.type === "number") return validNum(c, r[k]);
+  if (c.type === "select") return c.opts.includes(String(r[k]));
+  return true;
+}
+const validCount = v => { const n = num(v); return n !== null && n >= 0 && n <= 999 && Number.isInteger(n); };
+const countBad = v => filled(v) && !validCount(v);            // entered but not a whole number from 0 to 999
+
+/* ---------------- calculations (same rules as the Google Sheet) ---------------- */
+function pubCounted(r) {
+  if (!["year","type","authors","title","venue"].every(k => ok("pubs", r, k))) return "";
+  const y = num(r.year);
+  return (y >= START && y <= END) ? 1 : 0;
+}
+function grantCalc(r) {
+  if (!["agency","title","role","share","year","dur"].every(k => ok("grants", r, k))) return null;
+  const share = num(r.share), y = num(r.year), d = num(r.dur);
+  const years = yearsInWindow(y, d);
+  return {years, amount: share * years / d};
+}
+function propCounted(r) { return ["agency","title","role","amount"].every(k => ok("props", r, k)); }
+function ugCounted(r) {
+  return ok("ug", r, "term") && ok("ug", r, "kind") && ok("ug", r, "hours") &&
+         (r.kind === "Individual" || ok("ug", r, "size"));
+}
+function totals() {
+  const t = {journal: 0, conf: 0, grantsCounted: 0, fundTotal: 0,
+             pi: 0, copi: 0, sp: 0, requested: 0, ugSpring: 0, ugFall: 0};
+  state.pubs.forEach(r => { if (pubCounted(r) === 1) r.type === "Journal" ? t.journal++ : t.conf++; });
+  state.grants.forEach(r => { const g = grantCalc(r); if (g && g.amount > 0) { t.grantsCounted++; t.fundTotal += g.amount; } });
+  state.props.forEach(r => {
+    if (!propCounted(r)) return;
+    if (r.role === "PI") t.pi++; else if (r.role === "Co-PI") t.copi++; else if (r.role === "Senior Personnel") t.sp++;
+    t.requested += num(r.amount);
+  });
+  state.ug.forEach(r => { if (ugCounted(r)) r.term === "Spring" ? t.ugSpring += num(r.hours) : t.ugFall += num(r.hours); });
+  t.pubTotal = t.journal + t.conf;
+  t.pubAvg = t.pubTotal / LOOKBACK_YEARS;
+  t.fundAvg = t.fundTotal / LOOKBACK_YEARS;
+  COUNT_FIELDS.forEach(k => t[k] = validCount(state[k]) ? num(state[k]) : 0);
+  return t;
+}
+function missing(kind, r, c) {
+  if (!rowStarted(r)) return false;
+  if (kind === "ug" && c.k === "size") {
+    if (r.kind !== "Team") return false;
+    return !ok(kind, r, "size");
+  }
+  if (!filled(r[c.k])) return !!c.req;
+  return !ok(kind, r, c.k);            // filled but not valid (e.g., a negative amount)
+}
+
+/* ---------------- rendering ---------------- */
+function cellInput(kind, i, c, r) {
+  const v = r[c.k];
+  const common = `data-kind="${kind}" data-i="${i}" data-k="${c.k}" aria-label="${esc(c.h)}"`;
+  if (c.type === "select") {
+    return `<select ${common}><option value=""></option>` +
+      c.opts.map(o => `<option${String(v) === o ? " selected" : ""}>${esc(o)}</option>`).join("") + `</select>`;
+  }
+  if (c.type !== "number") {
+    // Text fields wrap onto more lines and grow taller as needed (long titles, venues, DOIs, links).
+    return `<textarea rows="1" class="wrap ${c.cls || ""}" ${common}>${esc(v)}</textarea>`;
+  }
+  const attrs = `type="number" inputmode="decimal"${c.min !== undefined ? ` min="${c.min}"` : ""}${c.max !== undefined ? ` max="${c.max}"` : ""} step="${c.step}"`;
+  return `<input ${attrs} class="${c.cls || ""}" value="${esc(v)}" ${common}>`;
+}
+function autosize(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+function autosizeAll() { document.querySelectorAll("textarea.wrap").forEach(autosize); }
+window.addEventListener("resize", autosizeAll);
+window.addEventListener("beforeprint", autosizeAll);
+window.addEventListener("afterprint", autosizeAll);
+const CALC_HEADS = {
+  pubs: ["Counted (auto)"],
+  grants: () => ["Years in " + WINDOW + " (auto)", "Amount counted (auto)"],
+  props: [],
+  ug: [],
+};
+function renderTable(kind) {
+  const cols = COLS[kind];
+  const heads = typeof CALC_HEADS[kind] === "function" ? CALC_HEADS[kind]() : CALC_HEADS[kind];
+  let html = "<colgroup>" + cols.map(c => `<col style="width:${c.w}px">`).join("") +
+             heads.map(() => `<col style="width:110px">`).join("") + `<col style="width:28px"></colgroup>`;
+  html += "<thead><tr>" + cols.map(c => `<th>${esc(c.h)}</th>`).join("") +
+          heads.map(h => `<th>${esc(h)}</th>`).join("") + `<th class="rowx-h no-print"></th></tr></thead><tbody>`;
+  state[kind].forEach((r, i) => {
+    html += `<tr data-row="${kind}-${i}">` + cols.map(c => `<td class="in">${cellInput(kind, i, c, r)}</td>`).join("") +
+            heads.map((_, j) => `<td class="calc" id="${kind}-${i}-c${j}"></td>`).join("") +
+            `<td class="rowx"><button class="del" type="button" title="Delete row" data-del="${kind}" data-i="${i}">&times;</button></td></tr>`;
+  });
+  html += "</tbody>";
+  $(kindTable[kind]).innerHTML = html;
+}
+const kindTable = {pubs: "tPubs", grants: "tGrants", props: "tProps", ug: "tUg"};
+
+function renderStatic() {
+  document.title = "CSE Faculty Workload Data (" + REPORTING_YEAR + ")";
+  setText("docTitle", "CSE Faculty Workload Data (" + REPORTING_YEAR + ")");
+  const thisYear = new Date().getFullYear();
+  const years = new Set(savedYears());
+  for (let y = FIRST_YEAR; y <= Math.max(thisYear + 1, FIRST_YEAR + 1); y++) years.add(y);
+  years.add(REPORTING_YEAR);
+  $("yearSelect").innerHTML = Array.from(years).sort((a, b) => a - b)
+    .map(y => `<option value="${y}"${y === REPORTING_YEAR ? " selected" : ""}>${y}</option>`).join("");
+  setText("windowNote", "Publications and external research funding are averaged over the " + LOOKBACK_YEARS +
+          " look-back years (" + WINDOW + "). Proposals submitted and student supervision cover " + REPORTING_YEAR + " only.");
+  setText("hPubs", "Publications (" + WINDOW + ")");
+  $("pubRules").innerHTML =
+    `<li>Include only peer-reviewed journal articles and conference proceedings published in ${WINDOW}.</li>` +
+    `<li>Do not include papers that are under review, accepted but not yet published, or published before ${START}.</li>` +
+    `<li>List each paper once, by the year it was first published (online or in print).</li>`;
+  setText("hGrants", "External Research Funding (" + WINDOW + ")");
+  $("grantRules").innerHTML =
+    `<li>Include external grants awarded or active in at least one year of ${WINDOW}, including grants awarded before ${START} that were still active in ${START} or later.</li>` +
+    `<li>Your allocated share must be recorded on Cayuse. Do not include proposals that are submitted, pending, or declined.</li>` +
+    `<li>Duration is the original award period, excluding any no-cost extension.</li>` +
+    `<li>How years are counted: the year funded is Year 1, and each following calendar year is one more year. For example, a 3-year grant funded in ${START-1} counts as ${START-1}, ${START}, and ${START+1}, so 2 of its 3 years fall within ${WINDOW} and 2/3 of your share is counted.</li>`;
+  // funding example
+  const ex = [["NSF – Title", 90000, START - 1, 3], ["NIH – Title", 30000, END, 2]];
+  let eh = `<thead><tr><th>Grant</th><th>Your share (US$)</th><th>Year funded</th><th>Duration (years)</th><th>Years in ${WINDOW}</th><th>Amount counted (US$)</th></tr></thead><tbody>`;
+  let exTotal = 0;
+  ex.forEach(([g, s, y, d]) => {
+    const yrs = yearsInWindow(y, d), amt = s * yrs / d; exTotal += amt;
+    eh += `<tr><td>${g}</td><td>${money(s)}</td><td>${y}</td><td>${d}</td><td class="calc">${yrs}</td><td class="calc">${money(amt)}</td></tr>`;
+  });
+  eh += `<tr><td colspan="5" style="text-align:right;border:none"><b>Average / year</b></td><td class="calc"><b>${money(exTotal / LOOKBACK_YEARS)}</b></td></tr></tbody>`;
+  $("tExample").innerHTML = eh;
+
+  setText("hProps", "Proposals Submitted (" + REPORTING_YEAR + ")");
+  setText("propRules", "Count proposals submitted in " + REPORTING_YEAR + " on which you are listed as PI, co-PI, or senior personnel, regardless of outcome (funded, pending, or declined). Count each proposal once, even if it is part of a collaborative or multi-institution submission. Resubmissions also count.");
+  setText("hStudents", "Student Supervision (" + REPORTING_YEAR + ")");
+  setText("ugRules", "List each individual student or research team you mentored in " + REPORTING_YEAR + ", one per row. Do not include capstone projects.");
+  setText("gradRules", "Count each master's or PhD student for whom you served as thesis or dissertation advisor (committee chair) in " + REPORTING_YEAR + ", whether actively advised or defended. Count each student once. Do not include committees where you served only as a member.");
+  $("tCap").innerHTML =
+    `<tr><td class="lbl blank"></td><th>Spring ${REPORTING_YEAR}</th><th>Fall ${REPORTING_YEAR}</th></tr>` +
+    `<tr><td class="lbl">Number of capstone projects (count each project team once)</td>` +
+    `<td class="val"><input type="number" min="0" step="1" id="capSpring" aria-label="Capstone projects Spring"></td>` +
+    `<td class="val"><input type="number" min="0" step="1" id="capFall" aria-label="Capstone projects Fall"></td></tr>`;
+  $("tGrad").innerHTML =
+    `<tr><td class="lbl blank"></td><th>Number of students</th></tr>` +
+    `<tr><td class="lbl">Master's thesis students</td><td class="val"><input type="number" min="0" step="1" id="ms" aria-label="Master's thesis students"></td></tr>` +
+    `<tr><td class="lbl">PhD dissertation students</td><td class="val"><input type="number" min="0" step="1" id="phd" aria-label="PhD dissertation students"></td></tr>`;
+  FIELDS.forEach(id => { $(id).value = state[id] ?? ""; });
+  setText("hSummary", "Summary – " + REPORTING_YEAR + " workload report");
+}
+
+function update() {
+  // row flags and calculated cells
+  for (const kind of Object.keys(COLS)) {
+    state[kind].forEach((r, i) => {
+      COLS[kind].forEach(c => {
+        const el = document.querySelector(`[data-kind="${kind}"][data-i="${i}"][data-k="${c.k}"]`);
+        if (!el) return;
+        if (kind === "ug" && c.k === "size") {
+          const off = r.kind === "Individual";
+          el.disabled = off;
+          if (off && filled(r.size)) { r.size = ""; el.value = ""; }
+        }
+        const bad = missing(kind, r, c);
+        el.classList.toggle("missing", bad);
+        const td = el.closest("td");
+        if (td) { td.classList.toggle("missing", bad); td.classList.toggle("na", el.disabled); }
+      });
+      const tr = document.querySelector(`tr[data-row="${kind}-${i}"]`);
+      if (tr) tr.classList.toggle("empty", !rowStarted(r));
+      if (kind === "pubs") setText(`pubs-${i}-c0`, pubCounted(r));
+      if (kind === "grants") {
+        const g = grantCalc(r);
+        setText(`grants-${i}-c0`, g ? g.years : "");
+        setText(`grants-${i}-c1`, g ? money(g.amount) : "");
+      }
+    });
+  }
+  COUNT_FIELDS.forEach(id => $(id).classList.toggle("missing", countBad(state[id])));
+  const t = totals();
+  setText("fileName", suggestedName());
+  $("tUgTotals").innerHTML =
+    `<tr><td class="lbl">Spring ${REPORTING_YEAR} total hours/week</td><td class="calc">${fmt1(t.ugSpring)}</td></tr>` +
+    `<tr><td class="lbl">Fall ${REPORTING_YEAR} total hours/week</td><td class="calc">${fmt1(t.ugFall)}</td></tr>`;
+  updateSteps(t);
+  const rows = summaryRows(t);
+  // One block per category, each in its section's color, so the groups are easy to tell apart.
+  const groups = [];
+  rows.forEach(([l, v]) => { if (v === null) groups.push({title: l, rows: []}); else if (groups.length) groups[groups.length - 1].rows.push([l, v]); });
+  const nameRow = rows[0];
+  $("tSummary").innerHTML =
+    `<table class="pairs summary sum-name"><tr><td class="lbl">${esc(nameRow[0])}</td><td class="calc">${esc(nameRow[1])}</td></tr></table>` +
+    groups.map((g, gi) => `<div class="sumgroup g${gi + 1}"><div class="sumhead"><span class="num">${gi + 1}</span>${esc(g.title)}</div>` +
+      `<table class="pairs summary">` +
+      g.rows.map(([l, v]) => `<tr><td class="lbl">${esc(l)}</td><td class="calc">${esc(v)}</td></tr>`).join("") +
+      `</table></div>`).join("");
+}
+function suggestedName() {
+  // Browsers drop a download name that has non-ASCII or reserved characters, so the file name
+  // uses plain letters (Zoë -> Zoe) and a plain hyphen. The full name is kept inside the workbook.
+  let nm = filled(state.name) ? state.name.trim() : "Your Name";
+  nm = nm.normalize("NFD").replace(/[̀-ͯ]/g, "")
+         .replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  return "CSE Faculty Workload Data " + REPORTING_YEAR + " - " + (nm || "Faculty");
+}
+/* Progress shown in the step bar */
+function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+function rowsToFix(kind) { return state[kind].filter(r => COLS[kind].some(c => missing(kind, r, c))).length; }
+function stepText(id, entries, fix, emptyText) {
+  const el = $(id); if (!el) return;
+  el.classList.toggle("fix", fix > 0);
+  el.textContent = fix > 0 ? plural(fix, "row to fix", "rows to fix")
+                 : entries > 0 ? plural(entries, "entry", "entries") : emptyText;
+  const a = el.closest("a"); if (a) a.classList.toggle("done", entries > 0 && fix === 0);
+}
+function updateSteps(t) {
+  const named = filled(state.name);
+  const startEl = $("stInstructions");
+  if (startEl) {
+    startEl.textContent = named ? state.name.trim() : "Add your name";
+    startEl.classList.remove("fix");
+    startEl.closest("a").classList.toggle("done", named);
+  }
+  stepText("stPubs", state.pubs.filter(rowStarted).length, rowsToFix("pubs"), "Not started");
+  stepText("stGrants", state.grants.filter(rowStarted).length, rowsToFix("grants"), "Not started");
+  stepText("stProps", state.props.filter(rowStarted).length, rowsToFix("props"), "Not started");
+  const badCounts = COUNT_FIELDS.filter(k => countBad(state[k])).length;
+  const stuEntries = state.ug.filter(rowStarted).length + COUNT_FIELDS.filter(k => filled(state[k])).length;
+  const stuFix = rowsToFix("ug") + badCounts;
+  stepText("stStudents", stuEntries, stuFix, "Not started");
+  const totalFix = Object.keys(COLS).reduce((n, k) => n + rowsToFix(k), 0) + badCounts;
+  const sumEl = $("stSummary");
+  if (sumEl) {
+    sumEl.classList.toggle("fix", totalFix > 0);
+    sumEl.textContent = totalFix > 0 ? plural(totalFix, "item to fix", "items to fix") : (named ? "Ready to export" : "Review totals");
+  }
+}
+if ("IntersectionObserver" in window) {
+  const links = Array.from(document.querySelectorAll("nav.steps a"));
+  const seen = new Map();
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => seen.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
+    let best = null, bestRatio = 0;
+    links.forEach(a => { const r = seen.get(a.dataset.step) || 0; if (r > bestRatio) { bestRatio = r; best = a; } });
+    if (best) links.forEach(a => a.classList.toggle("current", a === best));
+  }, {rootMargin: "-90px 0px -45% 0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 1]});
+  links.forEach(a => { const sec = document.getElementById(a.dataset.step); if (sec) io.observe(sec); });
+}
+function fmt1(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+function summaryRows(t) {
+  const nm = filled(state.name) ? state.name.trim() : "(enter your name in the Instructions)";
+  return [
+    ["Name", nm],
+    ["Publications (" + WINDOW + ")", null],
+    ["Journal articles (" + WINDOW + ")", String(t.journal)],
+    ["Conference proceedings (" + WINDOW + ")", String(t.conf)],
+    ["Total peer-reviewed publications", String(t.pubTotal)],
+    ["Average publications per year", t.pubAvg.toFixed(1)],
+    ["External research funding (" + WINDOW + ")", null],
+    ["Grants counted", String(t.grantsCounted)],
+    ["Total amount counted (US$)", money(t.fundTotal)],
+    ["Average annual funding (US$/year)", money(t.fundAvg)],
+    ["Proposals submitted (" + REPORTING_YEAR + ")", null],
+    ["Proposals submitted as PI", String(t.pi)],
+    ["Proposals submitted as Co-PI", String(t.copi)],
+    ["Proposals submitted as Senior Personnel", String(t.sp)],
+    ["Total amount requested (US$)", money(t.requested)],
+    ["Student supervision (" + REPORTING_YEAR + ")", null],
+    ["Capstone projects – Spring " + REPORTING_YEAR, String(t.capSpring)],
+    ["Capstone projects – Fall " + REPORTING_YEAR, String(t.capFall)],
+    ["Undergraduate research – Spring " + REPORTING_YEAR + " (total hours/week)", fmt1(t.ugSpring)],
+    ["Undergraduate research – Fall " + REPORTING_YEAR + " (total hours/week)", fmt1(t.ugFall)],
+    ["Master's thesis students advised", String(t.ms)],
+    ["PhD dissertation students advised", String(t.phd)],
+  ];
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener("input", onEdit);
+document.addEventListener("change", onEdit);
+function onEdit(e) {
+  const el = e.target;
+  if (el.dataset && el.dataset.kind) {
+    if (el.tagName === "TEXTAREA") {
+      // Keep each entry on one logical line: line breaks (from Enter or pasting) become spaces.
+      if (/[\r\n]/.test(el.value)) {
+        const pos = el.selectionStart;
+        el.value = el.value.replace(/[\r\n]+/g, " ");
+        try { el.setSelectionRange(pos, pos); } catch (err) {}
+      }
+      autosize(el);
+    }
+    state[el.dataset.kind][Number(el.dataset.i)][el.dataset.k] = el.value;
+  } else if (FIELDS.includes(el.id)) {
+    state[el.id] = el.value;
+  } else return;
+  update(); save();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.add) {
+    const k = b.dataset.add; state[k].push(blankRow(k)); renderTable(k); update(); autosizeAll(); save();
+    const last = $(kindTable[k]).querySelector("tbody tr:last-child input, tbody tr:last-child select");
+    if (last) last.focus();
+  } else if (b.dataset.del) {
+    const k = b.dataset.del; state[k].splice(Number(b.dataset.i), 1);
+    if (!state[k].length) state[k].push(blankRow(k));
+    renderTable(k); update(); autosizeAll(); save();
+  }
+});
+let clearArmed = null;
+$("btnClear").addEventListener("click", () => {
+  const b = $("btnClear");
+  if (!clearArmed) {
+    b.classList.add("armed"); b.textContent = "Click again to clear your " + REPORTING_YEAR + " entries";
+    clearArmed = setTimeout(() => { b.classList.remove("armed"); b.textContent = "Clear all"; clearArmed = null; }, 4000);
+    return;
+  }
+  clearTimeout(clearArmed); clearArmed = null;
+  b.classList.remove("armed"); b.textContent = "Clear all";
+  commitFocused(); state = blankState(); renderAll(); save();
+});
+$("btnExcel").addEventListener("click", downloadExcel);
+$("btnExcelEnd").addEventListener("click", downloadExcel);
+
+function renderAll() { renderStatic(); Object.keys(COLS).forEach(renderTable); update(); autosizeAll(); }
+
+/* ---------------- switching report years ---------------- */
+function stateHasData(st) {
+  return FIELDS.some(k => filled(st[k])) ||
+         Object.keys(INITIAL_ROWS).some(k => st[k].some(rowStarted));
+}
+function padRows(kind, rows) {
+  const out = rows.map(r => Object.assign(blankRow(kind), r));   // copies, so years never share a row
+  while (out.length < INITIAL_ROWS[kind]) out.push(blankRow(kind));
+  return out;
+}
+// Publications and grants from the most recent earlier report that still fall within year y's window.
+function carryCandidates(y) {
+  const prev = savedYears().filter(v => v < y).sort((a, b) => b - a)
+                 .find(v => stateHasData(loadState(v)));
+  if (!prev) return null;
+  const ps = loadState(prev), s2 = y - LOOKBACK_YEARS + 1, e2 = y;
+  const pubs = ps.pubs.filter(r => rowStarted(r) && num(r.year) !== null && num(r.year) >= s2 && num(r.year) <= e2);
+  const grants = ps.grants.filter(r => {
+    if (!rowStarted(r)) return false;
+    const yv = num(r.year), d = num(r.dur);
+    if (yv === null || d === null) return false;
+    return yearsInWindow(yv, d, s2, e2) > 0;
+  });
+  return {prev, pubs, grants, name: ps.name};
+}
+// Finish any edit still open in a field so it is saved to the year being left.
+function commitFocused() {
+  const a = document.activeElement;
+  if (a && a !== document.body && a.id !== "yearSelect" && typeof a.blur === "function") a.blur();
+}
+function switchYear(y) {
+  commitFocused();
+  writeNow();                                   // keep the year being left exactly as it is
+  setYearVars(y);
+  state = loadState(y);
+  storageSet(KEY_PREFIX + "lastyear", String(y));
+  renderAll();
+  if (stateHasData(state)) {
+    showMsg(`Showing your ${y} report (window ${WINDOW}). Entries for other years are kept separately.`);
+    return;
+  }
+  const c = carryCandidates(y);
+  if (c && (c.pubs.length || c.grants.length)) {
+    const what = [c.pubs.length ? plural(c.pubs.length, "publication", "publications") : "",
+                  c.grants.length ? plural(c.grants.length, "grant", "grants") : ""].filter(Boolean).join(" and ");
+    showChoice(`This is a new ${y} report (window ${WINDOW}). Copy ${what} from your ${c.prev} report ` +
+      `that still ${c.pubs.length + c.grants.length === 1 ? "falls" : "fall"} within ${WINDOW}? ` +
+      `Proposals and student supervision start blank, since they cover ${y} only.`, [
+      {label: "Copy from " + c.prev, primary: true, run: () => {
+        if (REPORTING_YEAR !== y) return;              // the form has moved to another year since the offer
+        commitFocused();
+        if (!filled(state.name)) state.name = c.name || "";
+        // Add to anything already typed into this year, skipping exact duplicates.
+        ["pubs", "grants"].forEach(k => {
+          const have = state[k].filter(rowStarted), seen = new Set(have.map(r => JSON.stringify(r)));
+          state[k] = padRows(k, have.concat(c[k].filter(r => !seen.has(JSON.stringify(r)))));
+        });
+        renderAll(); writeNow();
+        showMsg(`Copied ${what} from your ${c.prev} report. Please check them and add anything new.`);
+      }},
+      {label: "Start blank", run: () => showMsg(`Started a blank ${y} report (window ${WINDOW}).`)},
+    ]);
+  } else {
+    if (c && filled(c.name) && !filled(state.name)) { state.name = c.name; renderAll(); save(); }
+    showMsg(`Started a new ${y} report (window ${WINDOW}).`);
+  }
+}
+document.addEventListener("change", e => {
+  if (e.target.id === "yearSelect") switchYear(Number(e.target.value));
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.tagName === "TEXTAREA") e.preventDefault();   // Enter does not add a new line
+});
+// If the form is open in two tabs, show changes saved in the other tab instead of overwriting them later.
+window.addEventListener("storage", e => {
+  if (e.key !== STORE_KEY || e.newValue === null) return;
+  clearTimeout(saveTimer);
+  state = loadState(REPORTING_YEAR);
+  renderAll();
+  setText("saveStatus", "Updated from another window");
+});
+renderAll();
+
+/* ================= Excel (.xlsx) export, no external libraries ================= */
+function downloadExcel() {
+  const t = totals();
+  const H = v => ({v, s: 1});          // header cell
+  const M = v => ({v, s: 2});          // money cell
+  const D = v => ({v, s: 3});          // one-decimal cell
+  const nm = filled(state.name) ? state.name.trim() : "";
+  // Counts: the counted value, or what was typed when it is not a whole number from 0 to 999.
+  const cnt = k => countBad(state[k]) ? (num(state[k]) ?? String(state[k])) : t[k];
+
+  const summary = [[{v: "Summary – " + REPORTING_YEAR + " workload report", s: 4}], [],
+    ["Name", nm], ["Research data window", WINDOW], []];
+  summaryRows(t).slice(1).forEach(([l, v]) => {
+    if (v === null) { summary.push([]); summary.push([{v: l, s: 1}]); return; }
+    let val = v;
+    if (l.startsWith("Total amount") || l.startsWith("Average annual")) val = M(l.startsWith("Total amount counted") ? t.fundTotal : l.startsWith("Total amount requested") ? t.requested : t.fundAvg);
+    else if (l.startsWith("Average publications")) val = D(t.pubAvg);
+    else if (!isNaN(Number(v))) val = Number(v);
+    summary.push([l, val]);
+  });
+
+  const used = kind => state[kind].filter(rowStarted);
+  const pubs = [COLS.pubs.map(c => H(c.h)).concat([H("Counted")])].concat(
+    used("pubs").map(r => [num(r.year) ?? r.year, r.type, r.authors, r.title, r.venue, r.doi, pubCounted(r)]));
+  const grants = [COLS.grants.map(c => H(c.h)).concat([H("Years in " + WINDOW), H("Amount counted (US$)")])].concat(
+    used("grants").map(r => { const g = grantCalc(r);
+      return [r.agency, r.title, r.role, num(r.share) === null ? r.share : M(num(r.share)), num(r.year) ?? r.year, num(r.dur) ?? r.dur,
+              g ? g.years : "", g ? M(g.amount) : ""]; }));
+  const props = [COLS.props.map(c => H(c.h)).concat([H("Counted")])].concat(
+    used("props").map(r => [r.agency, r.title, r.role, num(r.amount) === null ? r.amount : M(num(r.amount)), propCounted(r) ? 1 : 0]));
+  const students = [
+    [{v: "Capstone projects supervised", s: 1}], ["", H("Spring " + REPORTING_YEAR), H("Fall " + REPORTING_YEAR)],
+    ["Number of capstone projects", cnt("capSpring"), cnt("capFall")], [],
+    [{v: "Undergraduate research mentoring", s: 1}],
+    COLS.ug.map(c => H(c.h)).concat([H("Counted")]),
+    ...used("ug").map(r => [r.term, r.kind, num(r.size) ?? r.size, r.freq, num(r.hours) ?? r.hours, ugCounted(r) ? 1 : 0]),
+    [], ["Spring " + REPORTING_YEAR + " total hours/week", t.ugSpring], ["Fall " + REPORTING_YEAR + " total hours/week", t.ugFall], [],
+    [{v: "Master's and PhD students advised", s: 1}],
+    ["Master's thesis students", cnt("ms")], ["PhD dissertation students", cnt("phd")],
+  ];
+  const sheets = [
+    {name: "Summary", rows: summary, widths: [58, 26]},
+    {name: "Publications", rows: pubs, widths: [8, 12, 30, 45, 35, 28, 10], landscape: true},
+    {name: "Grants", rows: grants, widths: [14, 40, 16, 18, 12, 12, 16, 18], landscape: true},
+    {name: "Proposals Submitted", rows: props, widths: [16, 50, 18, 20, 10], landscape: true},
+    {name: "Student Supervision", rows: students, widths: [34, 16, 16, 20, 20, 10], landscape: true},
+  ];
+  const blob = buildXlsx(sheets);
+  const fname = suggestedName() + ".xlsx";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = fname;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function xmlEsc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&apos;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ""); }
+function colName(i) { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function sheetXml(sh) {
+  // Printing: each tab fits one page wide (Summary portrait, the wider tabs landscape).
+  let x = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+          `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>`;
+  sh.widths.forEach((w, i) => x += `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`);
+  x += `</cols><sheetData>`;
+  sh.rows.forEach((row, ri) => {
+    x += `<row r="${ri+1}">`;
+    (row || []).forEach((cell, ci) => {
+      const c = (cell && typeof cell === "object") ? cell : {v: cell, s: 0};
+      if (c.v === "" || c.v === null || c.v === undefined) { if (c.s) x += `<c r="${colName(ci)}${ri+1}" s="${c.s}"/>`; return; }
+      const ref = colName(ci) + (ri + 1), sAttr = c.s ? ` s="${c.s}"` : "";
+      if (typeof c.v === "number" && isFinite(c.v)) x += `<c r="${ref}"${sAttr}><v>${c.v}</v></c>`;
+      else x += `<c r="${ref}"${sAttr} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(c.v)}</t></is></c>`;
+    });
+    x += `</row>`;
+  });
+  return x + `</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>` +
+             `<pageSetup orientation="${sh.landscape ? "landscape" : "portrait"}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+}
+function buildXlsx(sheets) {
+  const files = [];
+  const add = (name, text) => files.push({name, data: new TextEncoder().encode(text)});
+  add("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
+    sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("") + `</Types>`);
+  add("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  add("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>` +
+    sheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("") + `</sheets></workbook>`);
+  add("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    sheets.map((s, i) => `<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("") +
+    `<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  add("xl/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0"/><numFmt numFmtId="165" formatCode="0.0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  sheets.forEach((s, i) => add(`xl/worksheets/sheet${i+1}.xml`, sheetXml(s)));
+  return new Blob([zipStore(files)], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(d) { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC_TABLE[(c ^ d[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {
+  const enc = new TextEncoder(), chunks = [], central = []; let offset = 0;
+  const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const local = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+      ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0)]);
+    chunks.push(local, name, f.data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+      ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), name);
+    offset += local.length + name.length + size;
+  }
+  const cdSize = central.reduce((s, c) => s + c.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
+    ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  return new Blob([...chunks, ...central, end]);
+}
+
+/* ================= Excel (.xlsx) import ================= */
+function showMsg(text, kind) { showChoice(text, [], kind); }
+function showChoice(text, buttons, kind) {
+  const el = $("importMsg");
+  el.className = "importmsg no-print" + (kind ? " " + kind : "");
+  el.textContent = text;
+  if (buttons.length) {
+    const box = document.createElement("div"); box.className = "msg-actions";
+    buttons.forEach(bt => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = bt.label;
+      if (bt.primary) b.className = "primary";
+      b.addEventListener("click", bt.run);
+      box.appendChild(b);
+    });
+    el.appendChild(box);
+  }
+  el.hidden = false;
+  el.scrollIntoView({block: "nearest"});
+}
+$("btnImport").addEventListener("click", () => { $("importFile").value = ""; $("importFile").click(); });
+$("importFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    const sheets = await readXlsx(new Uint8Array(await file.arrayBuffer()));
+    const {imported, fileYear, counts} = sheetsToState(sheets);
+    const target = (fileYear && fileYear >= 1990 && fileYear <= 2100) ? fileYear : REPORTING_YEAR;
+    const doImport = () => {
+      commitFocused();
+      writeNow();
+      setYearVars(target);
+      state = imported; renderAll(); writeNow();
+      showMsg(`Imported "${file.name}" into the ${target} report: ${plural(counts.pubs, "publication", "publications")}, ` +
+              `${plural(counts.grants, "grant", "grants")}, ${plural(counts.props, "proposal", "proposals")}, ` +
+              `${plural(counts.ug, "undergraduate research row", "undergraduate research rows")}. Totals were recalculated.`);
+    };
+    const existing = target === REPORTING_YEAR ? state : loadState(target);
+    if (stateHasData(existing)) {
+      showChoice(`"${file.name}" is a ${target} report. Importing it replaces the ${target} entries now saved in this browser.`, [
+        {label: "Replace " + target + " entries", primary: true, run: doImport},
+        {label: "Cancel", run: () => showMsg("Import canceled. Nothing was changed.")},
+      ], "warn");
+    } else doImport();
+  } catch (err) {
+    showMsg(`Could not import "${file.name}". Please choose an Excel (.xlsx) file exported from this form. (${err.message})`, "err");
+  }
+});
+
+/* Read the worksheets of an .xlsx file into {sheetName: [[cell values]]}. */
+async function readXlsx(bytes) {
+  const entries = await unzip(bytes);
+  const text = name => { const d = entries[name]; return d ? new TextDecoder().decode(d) : null; };
+  const parse = s => new DOMParser().parseFromString(s, "application/xml");
+  const byTag = (node, tag) => Array.from(node.getElementsByTagNameNS("*", tag));
+  const wbXml = text("xl/workbook.xml");
+  if (!wbXml) throw new Error("not an Excel workbook");
+  const wb = parse(wbXml);
+  const rels = {};
+  const relsXml = text("xl/_rels/workbook.xml.rels");
+  if (relsXml) byTag(parse(relsXml), "Relationship").forEach(r => {
+    let t = r.getAttribute("Target"); t = t.startsWith("/") ? t.slice(1) : "xl/" + t;
+    rels[r.getAttribute("Id")] = t.replace(/\/[^/]+\/\.\.\//g, "/");
+  });
+  const shared = [];
+  const ssXml = text("xl/sharedStrings.xml");
+  if (ssXml) byTag(parse(ssXml), "si").forEach(si => shared.push(byTag(si, "t").map(t => t.textContent).join("")));
+  const out = {};
+  byTag(wb, "sheet").forEach((sh, i) => {
+    const rid = sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || sh.getAttribute("r:id");
+    const path = rels[rid] || `xl/worksheets/sheet${i + 1}.xml`;
+    const xml = text(path);
+    if (!xml) return;
+    const rows = [];
+    byTag(parse(xml), "row").forEach(row => {
+      const ri = Number(row.getAttribute("r")) - 1;
+      const vals = [];
+      byTag(row, "c").forEach((c, ci) => {
+        const ref = c.getAttribute("r");
+        const col = ref ? colIndex(ref) : ci;
+        const t = c.getAttribute("t");
+        const v = byTag(c, "v")[0];
+        let val = "";
+        if (t === "s") val = v ? (shared[Number(v.textContent)] ?? "") : "";
+        else if (t === "inlineStr") val = byTag(c, "t").map(x => x.textContent).join("");
+        else if (t === "str" || t === "e") val = v ? v.textContent : "";
+        else if (t === "b") val = v ? (v.textContent === "1" ? "TRUE" : "FALSE") : "";
+        else if (v) { const n = Number(v.textContent); val = isFinite(n) ? n : v.textContent; }
+        vals[col] = val;
+      });
+      rows[ri >= 0 ? ri : rows.length] = vals;
+    });
+    out[sh.getAttribute("name")] = rows;
+  });
+  return out;
+}
+function colIndex(ref) { const m = /^[A-Z]+/.exec(ref); let n = 0; for (const ch of m[0]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
+
+/* Minimal ZIP reader: stored and deflated entries (deflate uses the browser's DecompressionStream). */
+async function unzip(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("not a valid .xlsx file");
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const out = {}, dec = new TextDecoder();
+  for (let n = 0; n < count; n++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("damaged .xlsx file");
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true);
+    const name = dec.decode(bytes.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + xlen + clen;
+    if (!/^(xl\/workbook\.xml|xl\/_rels\/workbook\.xml\.rels|xl\/sharedStrings\.xml|xl\/worksheets\/[^/]+\.xml)$/.test(name)) continue;
+    const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    const data = bytes.subarray(start, start + csize);
+    if (method === 0) out[name] = data;
+    else if (method === 8) {
+      if (typeof DecompressionStream === "undefined") throw new Error("this browser cannot read compressed files; please update it");
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      out[name] = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else throw new Error("unsupported compression in .xlsx file");
+  }
+  return out;
+}
+
+/* Turn the form's own workbook layout back into form entries. Columns are matched by header text. */
+function sheetsToState(sheets) {
+  const norm = s => String(s ?? "").trim().toLowerCase();
+  const str = v => (v === null || v === undefined) ? "" : String(v).trim();
+  const find = name => { const k = Object.keys(sheets).find(n => norm(n) === norm(name)); return k ? sheets[k] : null; };
+  const need = ["Summary", "Publications", "Grants", "Proposals Submitted", "Student Supervision"];
+  const missingTabs = need.filter(n => !find(n));
+  if (missingTabs.length) throw new Error("missing tab(s): " + missingTabs.join(", "));
+
+  const s = blankState();
+  const summary = Array.from(find("Summary"), r => r || []);
+  const nameRow = summary.find(r => norm(r[0]) === "name");
+  s.name = nameRow ? str(nameRow[1]) : "";
+  let fileYear = null;
+  const titleRow = summary.find(r => /workload report/i.test(String(r[0] ?? "")));
+  if (titleRow) { const m = /(\d{4})/.exec(titleRow[0]); if (m) fileYear = Number(m[1]); }
+
+  // Read a table whose header row contains the given column headers.
+  function readTable(rows, kind, firstHeader) {
+    rows = Array.from(rows, r => r || []);            // rows Excel left out are blank rows
+    const hi = rows.findIndex(r => norm(r[0]) === norm(firstHeader));
+    if (hi < 0) return [];
+    const header = rows[hi].map(norm);
+    const idx = COLS[kind].map(c => header.indexOf(norm(c.h)));
+    const out = [];
+    for (let i = hi + 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!Array.from(r).some(v => str(v) !== "")) break;                       // a blank row ends the table
+      const row = blankRow(kind);
+      COLS[kind].forEach((c, j) => { if (idx[j] >= 0) row[c.k] = str(r[idx[j]]); });
+      if (rowStarted(row)) out.push(row);
+    }
+    return out;
+  }
+  const counts = {};
+  [["pubs", "Publications", "Year"], ["grants", "Grants", "Agency"], ["props", "Proposals Submitted", "Agency"]].forEach(([k, tab, first]) => {
+    const rows = readTable(find(tab), k, first);
+    counts[k] = rows.length;
+    s[k] = rows.length ? rows : blankState()[k];
+  });
+  const st = Array.from(find("Student Supervision"), r => r || []);
+  const valueAfter = (label, col) => { const r = st.find(r => norm(r[0]) === norm(label)); return r ? str(r[col]) : ""; };
+  s.capSpring = valueAfter("Number of capstone projects", 1);
+  s.capFall = valueAfter("Number of capstone projects", 2);
+  s.ms = valueAfter("Master's thesis students", 1);
+  s.phd = valueAfter("PhD dissertation students", 1);
+  const ug = readTable(st, "ug", "Term");
+  ug.forEach(r => { if (r.kind === "Individual") r.size = ""; });
+  counts.ug = ug.length;
+  s.ug = ug.length ? ug : blankState().ug;
+  return {imported: s, fileYear, counts};
+}
+</script>
+</body>
+</html>

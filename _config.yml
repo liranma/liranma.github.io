@@ -104,6 +104,12 @@ collections: {}
 
 # Defaults
 defaults:
+  # Unlisted demo pages, reachable only by direct link
+  - scope:
+      path: "demo"
+    values:
+      sitemap: false
+
   # _posts
   - scope:
       path: ""
