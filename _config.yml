@@ -23,7 +23,7 @@ google_site_verification :
 # Social Sharing
 twitter:
   username               : &twitter
-og_image                 :
+og_image                 : "ma-profile-share.jpg"   # link-preview picture, in /images/
 
 # Analytics
 analytics:
@@ -34,13 +34,13 @@ analytics:
 # Site Author
 author:
   name             : "Liran Ma"
-  avatar           : "ma-profile.png"
+  avatar           : "ma-profile.jpg"
   bio              : "Professor in Computer Science"
   employer         : "Miami University (Ohio)"
   googlescholar    : "https://scholar.google.com/citations?hl=en&user=bHajvFMAAAAJ"
   email            : "mal18@miamioh.edu"
   github           : "liranmatcu"
-  orcid            : "http://orcid.org/0000-0002-1003-1770"
+  orcid            : "https://orcid.org/0000-0002-1003-1770"
   linkedin         : "liran-ma-88229230"
 
 # Reading Files
