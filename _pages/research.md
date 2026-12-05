@@ -1,5 +1,6 @@
 ---
 title: "Research"
+description: "Publications, grants, and research projects of Dr. Liran Ma at Miami University, including agentic AI security, quantum computing for healthcare, ClassifAI, and HealthLitIQ."
 permalink: /research/
 author_profile: true
 ---

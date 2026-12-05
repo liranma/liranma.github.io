@@ -68,3 +68,8 @@ $btn.on('click', function() {
 });
 
 updateNav();
+
+// Check again once the web font has loaded, since it changes how wide the links are
+if (document.fonts) {
+  document.fonts.ready.then(updateNav);
+}

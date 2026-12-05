@@ -1,6 +1,7 @@
 ---
 permalink: /news/
 title: "Recent News"
+description: "Recent news from Dr. Liran Ma at Miami University: the Computing Careers labor-market report and newly accepted publications."
 author_profile: true
 ---
 

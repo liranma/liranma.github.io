@@ -249,6 +249,28 @@
     }
   }
 
+  /* Phones: smaller text and tighter spacing so all menu items fit on one line */
+  @media (max-width: 479px) {
+    .visible-links {
+      li:first-child {
+        padding-right: 0;
+      }
+
+      a {
+        margin: 0 6px;
+        font-size: 14px;
+      }
+
+      li:first-child a {
+        margin-left: 0;
+      }
+
+      li:last-child a {
+        margin-right: 0;
+      }
+    }
+  }
+
   .hidden-links {
     position: absolute;
     top: 100%;
