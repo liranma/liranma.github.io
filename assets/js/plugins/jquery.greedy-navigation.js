@@ -69,7 +69,14 @@ $btn.on('click', function() {
 
 updateNav();
 
-// Check again once the web font has loaded, since it changes how wide the links are
+// Fit the menu again from scratch once the web font has loaded: the first fit ran with the
+// wider fallback font, and its recorded widths would keep items hidden that now fit
 if (document.fonts) {
-  document.fonts.ready.then(updateNav);
+  document.fonts.ready.then(function() {
+    $hlinks.children().appendTo($vlinks);
+    breaks = [];
+    $btn.addClass('hidden').removeClass('close');
+    $hlinks.addClass('hidden');
+    updateNav();
+  });
 }
